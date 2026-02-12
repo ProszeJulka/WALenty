@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <title>Puzzle Walentynkowe ❤️</title>
+  <style>
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, #ffb6c1, #ff4d6d);
+      font-family: Arial, sans-serif;
+      overflow: hidden;
+    }
+
+    h1 {
+      color: white;
+      margin-bottom: 15px;
+    }
+
+    /* EKRAN GRY */
+    #gameScreen {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    #game {
+      width: 400px;
+      height: 400px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      grid-template-rows: repeat(4, 1fr);
+      gap: 2px;
+      background: white;
+      padding: 5px;
+      border-radius: 12px;
+      box-shadow: 0 0 15px rgba(0,0,0,0.3);
+    }
+
+    .piece {
+      width: 100%;
+      height: 100%;
+      background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><path d='M50 85 L15 45 A20 20 0 1 1 50 25 A20 20 0 1 1 85 45 Z' fill='%23ff1e56'/></svg>");
+      background-size: 400px 400px;
+      cursor: grab;
+      border-radius: 4px;
+    }
+
+    .piece:active {
+      cursor: grabbing;
+    }
+
+    button {
+      margin-top: 15px;
+      padding: 10px 20px;
+      border: none;
+      border-radius: 20px;
+      background: white;
+      color: #ff1e56;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #ffe3ea;
+    }
+
+    /* EKRAN WYGRANEJ */
+    #winScreen {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: linear-gradient(135deg, #ff4d6d, #ffb6c1);
+      justify-content: center;
+      align-items: center;
+      flex-direction: column;
+      color: white;
+      text-align: center;
+    }
+
+    #winText {
+      font-size: 40px;
+      font-weight: bold;
+      margin-bottom: 20px;
+      z-index: 2;
+    }
+
+    /* KOCIA ŁAPKA */
+    #paw {
+      font-size: 80px;
+      animation: wave 1s infinite alternate;
+      z-index: 2;
+    }
+
+    @keyframes wave {
+      from { transform: rotate(-20deg); }
+      to { transform: rotate(20deg); }
+    }
+
+    /* LATAJĄCE SERCA */
+    .heart {
+      position: absolute;
+      color: pink;
+      font-size: 24px;
+      animation: fall linear forwards;
+      opacity: 0.8;
+    }
+
+    @keyframes fall {
+      from {
+        transform: translateY(-50px);
+        opacity: 1;
+      }
+      to {
+        transform: translateY(110vh);
+        opacity: 0;
+      }
+    }
+
+  </style>
+</head>
+<body>
+
+<!-- EKRAN GRY -->
+<div id="gameScreen">
+  <h1>Ułóż serce ❤️</h1>
+  <div id="game"></div>
+  <button onclick="shufflePieces()">Pomieszaj</button>
+</div>
+
+<!-- EKRAN WYGRANEJ -->
+<div id="winScreen">
+  <div id="winText">Słodkich Walentynek Julka 💖</div>
+  <div id="paw">🐾</div>
+  <button onclick="restart()">Zagraj ponownie</button>
+</div>
+
+<script>
+
+const game = document.getElementById("game");
+const gameScreen = document.getElementById("gameScreen");
+const winScreen = document.getElementById("winScreen");
+
+let dragged = null;
+
+const size = 4;
+const total = size * size;
+
+function createPieces() {
+  game.innerHTML = "";
+
+  for (let i = 0; i < total; i++) {
+    const piece = document.createElement("div");
+    piece.classList.add("piece");
+
+    const x = (i % size) * -100;
+    const y = Math.floor(i / size) * -100;
+
+    piece.style.backgroundPosition = `${x}px ${y}px`;
+    piece.dataset.correct = i;
+
+    piece.draggable = true;
+
+    piece.addEventListener("dragstart", () => {
+      dragged = piece;
+    });
+
+    piece.addEventListener("dragover", e => {
+      e.preventDefault();
+    });
+
+    piece.addEventListener("drop", () => {
+      if (dragged && dragged !== piece) {
+        swapPieces(dragged, piece);
+        checkWin();
+      }
+    });
+
+    game.appendChild(piece);
+  }
+}
+
+function swapPieces(a, b) {
+  const tempPos = a.style.backgroundPosition;
+  const tempData = a.dataset.correct;
+
+  a.style.backgroundPosition = b.style.backgroundPosition;
+  a.dataset.correct = b.dataset.correct;
+
+  b.style.backgroundPosition = tempPos;
+  b.dataset.correct = tempData;
+}
+
+function shufflePieces() {
+  const pieces = [...document.querySelectorAll(".piece")];
+
+  for (let i = pieces.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    swapPieces(pieces[i], pieces[j]);
+  }
+}
+
+function checkWin() {
+  const pieces = document.querySelectorAll(".piece");
+  let correct = true;
+
+  pieces.forEach((piece, index) => {
+    if (Number(piece.dataset.correct) !== index) {
+      correct = false;
+    }
+  });
+
+  if (correct) {
+    showWin();
+  }
+}
+
+function showWin() {
+  gameScreen.style.display = "none";
+  winScreen.style.display = "flex";
+
+  startHearts();
+}
+
+function startHearts() {
+  setInterval(() => {
+    const heart = document.createElement("div");
+    heart.classList.add("heart");
+    heart.innerText = "❤️";
+
+    heart.style.left = Math.random() * 100 + "vw";
+    heart.style.fontSize = 16 + Math.random() * 24 + "px";
+    heart.style.animationDuration = 3 + Math.random() * 3 + "s";
+
+    winScreen.appendChild(heart);
+
+    setTimeout(() => heart.remove(), 6000);
+  }, 300);
+}
+
+function restart() {
+  winScreen.style.display = "none";
+  gameScreen.style.display = "flex";
+
+  createPieces();
+  shufflePieces();
+}
+
+createPieces();
+shufflePieces();
+
+</script>
+
+</body>
+</html>
